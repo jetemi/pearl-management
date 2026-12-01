@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NavLamp } from "@/components/shell/estate-mark";
+import { LinkLamp, TabContents } from "@/components/shell/link-lamp";
 import {
   AdminIcon,
   HomeIcon,
@@ -49,10 +49,10 @@ export function ResidentNav({
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lamp/70 ${
-                active ? "bg-white/10 text-white" : "text-[#cfe3d9] hover:text-white"
+                active ? "bg-white/10 text-white" : "text-[#cfe3d9] hover:text-white active:bg-white/15"
               }`}
             >
-              <NavLamp on={active} />
+              <LinkLamp active={active} />
               {label}
             </Link>
           );
@@ -75,20 +75,9 @@ export function ResidentNav({
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${
-                  active
-                    ? "text-emerald-700 dark:text-emerald-400"
-                    : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-                }`}
+                className="group relative mx-1 flex flex-col items-center rounded-2xl pt-2.5 pb-2 text-[11px] font-medium transition-colors active:bg-zinc-100 dark:active:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600"
               >
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-0 h-[3px] w-8 rounded-b-full transition-colors ${
-                    active ? "bg-emerald-600 dark:bg-emerald-400" : "bg-transparent"
-                  }`}
-                />
-                <Icon className="h-6 w-6" />
-                {label}
+                <TabContents active={active} label={label} icon={<Icon className="h-6 w-6" />} />
               </Link>
             </li>
           );

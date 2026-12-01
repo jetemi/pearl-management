@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ResidentRole } from "@/lib/auth-roles";
 import { isCommittee } from "@/lib/auth-roles";
-import { EstateMark, NavLamp } from "@/components/shell/estate-mark";
+import { EstateMark } from "@/components/shell/estate-mark";
+import { LinkLamp } from "@/components/shell/link-lamp";
 import { CloseIcon, MenuIcon, SignOutIcon } from "@/components/shell/icons";
 
 type NavLink = { href: string; label: string };
@@ -143,10 +144,10 @@ export function AdminNav({
                         className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.95rem] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lamp/70 md:py-2 ${
                           active
                             ? "bg-white/10 font-medium text-white"
-                            : "hover:bg-white/5 hover:text-white"
+                            : "hover:bg-white/5 hover:text-white active:bg-white/15"
                         }`}
                       >
-                        <NavLamp on={active} />
+                        <LinkLamp active={active} />
                         {link.label}
                       </Link>
                     </li>

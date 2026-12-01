@@ -25,13 +25,13 @@ export function EstateMark({ className = "h-7 w-7" }: { className?: string }) {
 }
 
 /** The "window" marker on nav items: lit when that page is open. */
-export function NavLamp({ on }: { on: boolean }) {
+export function NavLamp({ on, pending = false }: { on: boolean; pending?: boolean }) {
   return (
     <span
       aria-hidden="true"
       className={`h-2 w-2 shrink-0 rounded-[2px] transition-colors duration-200 ${
         on ? "bg-lamp shadow-[0_0_8px_rgba(246,195,91,0.7)]" : "bg-white/15"
-      }`}
+      } ${pending ? "animate-pulse motion-reduce:animate-none" : ""}`}
     />
   );
 }

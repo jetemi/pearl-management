@@ -3,6 +3,7 @@ import { displayFont } from "@/lib/fonts";
 import { EstateMark } from "@/components/shell/estate-mark";
 import { ResidentNav, type ResidentNavKey } from "@/components/shell/resident-nav";
 import { SignOutIcon } from "@/components/shell/icons";
+import { InteractionFeedback } from "@/components/shell/interaction-feedback";
 
 /**
  * Frame for the resident side of the app (/my, /household): night-green
@@ -77,6 +78,7 @@ export function ResidentShell({
       </main>
 
       <ResidentNav items={items} variant="tabs" />
+      <InteractionFeedback />
     </div>
   );
 }

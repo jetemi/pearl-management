@@ -58,3 +58,30 @@ body {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
+
+/* Tap feedback: a short press pulse on any link/button in the estate UI.
+   Set by components/shell/interaction-feedback.tsx on pointerdown. */
+@keyframes estate-tap {
+  0% { scale: 1; }
+  35% { scale: 0.965; }
+  100% { scale: 1; }
+}
+
+.estate-theme {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.estate-theme [data-tapped] {
+  animation: estate-tap 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Instant acknowledgement while a finger/mouse is held down. */
+.estate-theme :is(a[href], button:not(:disabled), summary, [role="button"]):active {
+  filter: brightness(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estate-theme [data-tapped] {
+    animation: none;
+  }
+}

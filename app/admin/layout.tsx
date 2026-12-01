@@ -3,6 +3,7 @@ import { getCurrentResident } from "@/lib/auth";
 import { canAccessAdminArea } from "@/lib/auth-roles";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { displayFont } from "@/lib/fonts";
+import { InteractionFeedback } from "@/components/shell/interaction-feedback";
 
 export default async function AdminLayout({
   children,
@@ -30,6 +31,7 @@ export default async function AdminLayout({
       <main className="min-w-0 flex-1 px-4 pt-6 pb-12 md:px-8 md:pt-8 print:p-0">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+      <InteractionFeedback />
     </div>
   );
 }
