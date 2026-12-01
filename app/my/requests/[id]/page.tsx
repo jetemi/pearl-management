@@ -1,9 +1,13 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { format } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentResident } from "@/lib/auth";
-import { RequestStatusBadge } from "@/components/requests/request-status-badge";
+import {
+  RequestProgress,
+  RequestStatusBadge,
+} from "@/components/requests/request-status-badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { panel } from "@/components/ui/styles";
 import type { ResidentRequestStatus } from "@/lib/actions/requests";
 import { flatNumberFromUnitsJoin } from "@/lib/utils";
 
@@ -36,33 +40,32 @@ export default async function MyRequestDetailPage({
   );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link
-          href="/my/requests"
-          className="text-sm text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
-        >
-          ← All requests
-        </Link>
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-            {row.title}
-          </h1>
-          <RequestStatusBadge status={row.status as ResidentRequestStatus} />
-        </div>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-          Flat {flat} · Submitted{" "}
-          {format(new Date(row.created_at), "MMM d, yyyy · h:mm a")}
-        </p>
-      </div>
+    <div>
+      <PageHeader
+        back={{ href: "/my/requests", label: "All requests" }}
+        title={row.title}
+        description={`Flat ${flat}. Sent ${format(new Date(row.created_at), "MMM d, yyyy 'at' h:mm a")}.`}
+        actions={<RequestStatusBadge status={row.status as ResidentRequestStatus} />}
+      />
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="mb-2 text-sm font-medium uppercase text-zinc-500 dark:text-zinc-400">
-          Message
-        </h2>
-        <p className="whitespace-pre-wrap text-zinc-800 dark:text-zinc-200">
-          {row.body}
-        </p>
+      <div className="space-y-5 md:space-y-6">
+        <section className={`${panel} p-5 md:p-6`} aria-label="Progress">
+          <RequestProgress status={row.status as ResidentRequestStatus} />
+          {row.updated_at && row.updated_at !== row.created_at && (
+            <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+              Last updated {format(new Date(row.updated_at), "MMM d, yyyy 'at' h:mm a")}
+            </p>
+          )}
+        </section>
+
+        <section className={`${panel} p-5 md:p-6`} aria-labelledby="message-heading">
+          <h2 id="message-heading" className="text-lg font-semibold">
+            Your message
+          </h2>
+          <p className="mt-3 max-w-[70ch] leading-relaxed whitespace-pre-wrap text-zinc-800 dark:text-zinc-200">
+            {row.body}
+          </p>
+        </section>
       </div>
     </div>
   );

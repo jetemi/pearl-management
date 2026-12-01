@@ -5,9 +5,14 @@ import { redirect } from "next/navigation";
 import { getCurrentResident } from "@/lib/auth";
 import { isFacilityManager } from "@/lib/auth-roles";
 import {
+  flatNumberFromUnitsJoin,
+  formatCurrency,
   getDieselPoolTotals,
   getUnitDieselBalance,
 } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { panel, textLink } from "@/components/ui/styles";
+import { CollectionBoard } from "@/components/admin/collection-board";
 
 export default async function AdminOverviewPage() {
   const resident = await getCurrentResident();
@@ -30,8 +35,9 @@ export default async function AdminOverviewPage() {
 
   const { data: units } = await supabase
     .from("units")
-    .select("id, diesel_participates")
-    .eq("is_active", true);
+    .select("id, flat_number, diesel_participates")
+    .eq("is_active", true)
+    .order("flat_number");
 
   const participating =
     units?.filter((u) => u.diesel_participates ?? true) ?? [];
@@ -40,6 +46,7 @@ export default async function AdminOverviewPage() {
   let totalOutstanding = 0;
   let paidCount = 0;
   let unpaidCount = 0;
+  const unitStatus: { flat: string; paid: boolean; owed: number }[] = [];
 
   if (currentCycle && participating.length > 0) {
     // Pool-level collected-this-cycle counts all historical contributions waterfall-allocated
@@ -50,11 +57,17 @@ export default async function AdminOverviewPage() {
     for (const unit of participating) {
       const balance = await getUnitDieselBalance(supabase, unit.id, true);
       totalOutstanding += Math.max(0, balance.totalExpected - balance.totalPaid);
-      if (balance.balance >= 0 || balance.totalExpected === 0) {
+      const paid = balance.balance >= 0 || balance.totalExpected === 0;
+      if (paid) {
         paidCount++;
       } else {
         unpaidCount++;
       }
+      unitStatus.push({
+        flat: unit.flat_number,
+        paid,
+        owed: Math.max(0, balance.totalExpected - balance.totalPaid),
+      });
     }
   }
 
@@ -79,167 +92,117 @@ export default async function AdminOverviewPage() {
     .order("created_at", { ascending: false })
     .limit(10);
 
-  const estateName =
-    process.env.NEXT_PUBLIC_ESTATE_NAME ?? "Estate Management";
-
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-        Overview
-      </h1>
+    <div>
+      <PageHeader
+        title="Overview"
+        description={
+          currentCycle
+            ? `Diesel cycle #${currentCycle.cycle_number} is open, at ${formatCurrency(Number(currentCycle.amount_per_unit))} per unit.`
+            : "No diesel cycle is open. Start one from the diesel fund page."
+        }
+      />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total units"
-          value={unitsCount ?? 0}
-          sub="Active units"
-        />
-        <StatCard
-          title="Current cycle"
-          value={currentCycle ? `#${currentCycle.cycle_number}` : "—"}
-          sub={
-            currentCycle
-              ? `₦${Number(currentCycle.amount_per_unit).toLocaleString()} per unit`
-              : "No open cycle"
-          }
-        />
-        <StatCard
-          title="Collected this cycle"
-          value={`₦${totalCollectedThisCycle.toLocaleString()}`}
-          sub={
-            currentCycle
-              ? `${paidCount} of ${participating.length} on generator paid up`
-              : "—"
-          }
-        />
-        <StatCard
-          title="Outstanding"
-          value={`₦${totalOutstanding.toLocaleString()}`}
-          sub={
-            currentCycle ? `${unpaidCount} on generator owing` : "—"
-          }
-        />
-      </div>
-
-      {latestNotice && (
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <h2 className="mb-2 text-lg font-semibold">Latest notice</h2>
-          <h3 className="font-medium text-zinc-900 dark:text-zinc-100">
-            {latestNotice.title}
-          </h3>
-          <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">
-            {latestNotice.body}
-          </p>
-          <Link
-            href="/admin/notices"
-            className="mt-2 inline-block text-sm text-emerald-600 hover:text-emerald-700"
-          >
-            View all notices →
-          </Link>
-        </div>
-      )}
-
-      <div className="flex gap-4">
-        <Link
-          href="/admin/units"
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-        >
-          Manage units
-        </Link>
-        <Link
-          href="/admin/diesel"
-          className="rounded-md border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
-        >
-          Diesel fund
-        </Link>
-        <Link
-          href="/admin/service-charge"
-          className="rounded-md border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
-        >
-          Service charge
-        </Link>
-        <Link
-          href="/admin/reports"
-          className="rounded-md border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
-        >
-          Reports
-        </Link>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">Recent payments</h2>
-        {recentPayments && recentPayments.length > 0 ? (
-          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-            <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
-              <thead className="bg-zinc-50 dark:bg-zinc-900">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                    Date
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                    Unit
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                    Amount
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                    Ref
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-200 bg-white dark:divide-zinc-800 dark:bg-zinc-950">
-                {recentPayments.map((p: Record<string, unknown>) => (
-                  <tr key={p.id as string}>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
-                      {format(
-                        new Date(p.payment_date as string),
-                        "MMM d, yyyy"
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                      {(p.units as { flat_number: string })?.flat_number ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
-                      ₦{Number(p.amount_paid).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
-                      {(p.payment_ref as string) ?? "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-zinc-500 dark:text-zinc-400">
-            No payments recorded yet.
-          </p>
+      <div className="space-y-6 md:space-y-8">
+        {currentCycle && (
+          <CollectionBoard
+            collected={totalCollectedThisCycle}
+            outstanding={totalOutstanding}
+            paidCount={paidCount}
+            unpaidCount={unpaidCount}
+            units={unitStatus}
+            activeUnits={unitsCount ?? 0}
+          />
         )}
-      </div>
-    </div>
-  );
-}
 
-function StatCard({
-  title,
-  value,
-  sub,
-}: {
-  title: string;
-  value: string | number;
-  sub?: string;
-}) {
-  return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-      <p className="text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-        {title}
-      </p>
-      <p className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-        {value}
-      </p>
-      {sub && (
-        <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{sub}</p>
-      )}
+        <nav aria-label="Shortcuts" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            { href: "/admin/diesel", label: "Diesel fund", sub: "Record payments and purchases" },
+            { href: "/admin/service-charge", label: "Service charge", sub: "Levies and who has paid" },
+            { href: "/admin/units", label: "Units", sub: `${unitsCount ?? 0} active flats` },
+            { href: "/admin/reports", label: "Reports", sub: "Statements to print or share" },
+          ].map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`${panel} group flex flex-col p-4 transition-colors hover:border-emerald-600/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600`}
+            >
+              <span className="flex items-center justify-between font-semibold">
+                {l.label}
+                <svg viewBox="0 0 16 16" className="h-4 w-4 text-zinc-400 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                  <path d="M6 3.5 10.5 8 6 12.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <span className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{l.sub}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
+          <section aria-labelledby="payments-heading">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 id="payments-heading" className="text-lg font-semibold">
+                Recent payments
+              </h2>
+              <Link href="/admin/diesel" className={`${textLink} text-sm`}>
+                All diesel payments
+              </Link>
+            </div>
+            {recentPayments && recentPayments.length > 0 ? (
+              <ul className={`${panel} divide-y divide-zinc-100 dark:divide-zinc-800`}>
+                {recentPayments.map((p: Record<string, unknown>) => (
+                  <li key={p.id as string} className="flex items-center justify-between gap-4 px-4 py-3 md:px-5">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-zinc-900 dark:text-zinc-100">
+                        {flatNumberFromUnitsJoin(
+                          p.units as { flat_number: string } | { flat_number: string }[] | null
+                        )}
+                      </span>
+                      <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                        {format(new Date(p.payment_date as string), "MMM d, yyyy")}
+                        {p.payment_ref ? `, ref ${p.payment_ref as string}` : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                      {formatCurrency(Number(p.amount_paid))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                No payments recorded yet. Record one from the diesel fund page.
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="notice-heading" className={`${panel} p-5`}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="notice-heading" className="text-lg font-semibold">
+                Latest notice
+              </h2>
+              <Link href="/admin/notices" className={`${textLink} text-sm`}>
+                {latestNotice ? "All notices" : "Post one"}
+              </Link>
+            </div>
+            {latestNotice ? (
+              <>
+                <h3 className="mt-3 font-medium">{latestNotice.title}</h3>
+                <p className="mt-1 line-clamp-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  {latestNotice.body}
+                </p>
+                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  {format(new Date(latestNotice.created_at), "MMM d, yyyy")}
+                </p>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+                Nothing posted yet. Notices show on every resident&apos;s home page.
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
