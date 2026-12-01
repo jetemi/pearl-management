@@ -32,3 +32,29 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+
+/*
+ * Estate theme — applied by the estate shells (login, /my, /household,
+ * /admin) and deliberately not by /cbap. Re-tints Tailwind's zinc scale
+ * toward the estate's forest green so every existing page picks it up,
+ * and fixes the body font (Arial above) to Geist.
+ */
+.estate-theme {
+  --color-zinc-50: #f2f5f1;
+  --color-zinc-100: #e7eee9;
+  --color-zinc-200: #d6e1db;
+  --color-zinc-300: #b9cbc2;
+  --color-zinc-400: #8a9c93;
+  --color-zinc-500: #677a71;
+  --color-zinc-600: #51655c;
+  --color-zinc-700: #3b4e46;
+  --color-zinc-800: #1c3129;
+  --color-zinc-900: #12241d;
+  --color-zinc-950: #0b1a14;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.estate-theme :where(h1) {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}

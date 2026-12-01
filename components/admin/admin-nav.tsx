@@ -1,28 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ResidentRole } from "@/lib/auth-roles";
 import { isCommittee } from "@/lib/auth-roles";
+import { EstateMark, NavLamp } from "@/components/shell/estate-mark";
+import { CloseIcon, MenuIcon, SignOutIcon } from "@/components/shell/icons";
 
-const committeeNavLinks = [
-  { href: "/my", label: "My page" },
-  { href: "/household", label: "Household" },
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/requests", label: "Requests" },
-  { href: "/admin/units", label: "Units" },
-  { href: "/admin/diesel", label: "Diesel Fund" },
-  { href: "/admin/service-charge", label: "Service Charge" },
-  { href: "/admin/facility", label: "Facility" },
-  { href: "/admin/reports", label: "Reports" },
-  { href: "/admin/notices", label: "Notices" },
-  { href: "/admin/residents", label: "Residents" },
+type NavLink = { href: string; label: string };
+type NavGroup = { label?: string; links: NavLink[] };
+
+const committeeNav: NavGroup[] = [
+  {
+    links: [
+      { href: "/admin", label: "Overview" },
+      { href: "/admin/requests", label: "Requests" },
+    ],
+  },
+  {
+    label: "Money",
+    links: [
+      { href: "/admin/diesel", label: "Diesel fund" },
+      { href: "/admin/service-charge", label: "Service charge" },
+      { href: "/admin/reports", label: "Reports" },
+    ],
+  },
+  {
+    label: "Estate",
+    links: [
+      { href: "/admin/units", label: "Units" },
+      { href: "/admin/residents", label: "Residents" },
+      { href: "/admin/facility", label: "Facility" },
+      { href: "/admin/notices", label: "Notices" },
+    ],
+  },
+  {
+    label: "Your home",
+    links: [
+      { href: "/my", label: "My page" },
+      { href: "/household", label: "Household" },
+    ],
+  },
 ];
 
-const facilityManagerNavLinks = [
-  { href: "/my", label: "My page" },
-  { href: "/admin/requests", label: "Requests" },
+const facilityManagerNav: NavGroup[] = [
+  { links: [{ href: "/admin/requests", label: "Requests" }] },
+  { label: "Your home", links: [{ href: "/my", label: "My page" }] },
 ];
+
+const ROLE_LABEL: Record<ResidentRole, string> = {
+  chairman: "Chairman",
+  secretary: "Secretary",
+  treasurer: "Treasurer",
+  facility_manager: "Facility manager",
+  resident: "Resident",
+};
+
+function isActive(href: string, pathname: string) {
+  if (href === "/admin" || href === "/my") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function AdminNav({
   estateName,
@@ -31,77 +69,104 @@ export function AdminNav({
   estateName: string;
   role: ResidentRole;
 }) {
-  const navLinks = isCommittee(role) ? committeeNavLinks : facilityManagerNavLinks;
-  const [open, setOpen] = useState(false);
+  const groups = isCommittee(role) ? committeeNav : facilityManagerNav;
+  const pathname = usePathname();
+  // The phone menu is open only for the page it was opened on, so it
+  // closes by itself after navigating.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const setOpen = (next: boolean) => setOpenOn(next ? pathname : null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenOn(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const brand = (
+    <Link
+      href={groups[0].links[0].href}
+      className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lamp/70"
+    >
+      <EstateMark className="h-8 w-8 shrink-0" />
+      <span className="min-w-0">
+        <span className="block truncate font-display text-[1.05rem] leading-tight font-semibold tracking-[-0.01em] text-[#f4faf7]">
+          {estateName}
+        </span>
+        <span className="block text-xs text-[#8fb3a4]">{ROLE_LABEL[role]}</span>
+      </span>
+    </Link>
+  );
 
   return (
-    <>
-      <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-3 md:hidden dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">
-          {estateName}
-        </h2>
+    <div className="sticky top-0 z-30 bg-night text-[#cfe3d9] print:hidden md:h-dvh md:w-64 md:shrink-0">
+      {/* Phone bar */}
+      <div className="flex h-14 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] md:hidden">
+        {brand}
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="rounded p-2 text-zinc-600 hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-800"
+          className="rounded-md p-2 text-[#cfe3d9] hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lamp/70"
           aria-expanded={open}
-          aria-label="Toggle menu"
+          aria-controls="admin-menu"
+          aria-label={open ? "Close menu" : "Open menu"}
         >
-          <svg
-            className="h-6 w-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            {open ? (
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            ) : (
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            )}
-          </svg>
+          {open ? <CloseIcon /> : <MenuIcon />}
         </button>
       </div>
+
       <aside
-        className={`w-full border-b border-zinc-200 bg-zinc-50 px-4 py-4 print:hidden md:block md:w-56 md:border-b-0 md:border-r md:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 md:dark:bg-zinc-950 ${
-          open ? "block" : "hidden md:block"
-        }`}
+        id="admin-menu"
+        className={`${
+          open ? "flex" : "hidden"
+        } max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto border-t border-white/10 px-3 pt-3 pb-5 md:flex md:h-full md:max-h-none md:border-t-0 md:px-4 md:pt-6`}
       >
-        <h2 className="mb-4 hidden font-semibold text-zinc-900 dark:text-zinc-100 md:block">
-          {estateName}
-        </h2>
-        <nav className="flex flex-col gap-0">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className="rounded px-3 py-2.5 text-sm text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 active:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 dark:active:bg-zinc-800"
-            >
-              {link.label}
-            </Link>
+        <div className="mb-7 hidden px-2 md:block">{brand}</div>
+
+        <nav aria-label="Admin" className="flex flex-col gap-5">
+          {groups.map((group, gi) => (
+            <div key={group.label ?? gi}>
+              {group.label && (
+                <p className="mb-1 px-3 text-xs font-medium text-[#6f978a]">
+                  {group.label}
+                </p>
+              )}
+              <ul className="flex flex-col gap-0.5">
+                {group.links.map((link) => {
+                  const active = isActive(link.href, pathname);
+                  return (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.95rem] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lamp/70 md:py-2 ${
+                          active
+                            ? "bg-white/10 font-medium text-white"
+                            : "hover:bg-white/5 hover:text-white"
+                        }`}
+                      >
+                        <NavLamp on={active} />
+                        {link.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           ))}
         </nav>
-        <div className="mt-auto pt-4">
-          <form action="/auth/signout" method="post">
-            <button
-              type="submit"
-              className="rounded px-3 py-2.5 text-sm text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
-            >
-              Sign out
-            </button>
-          </form>
-        </div>
+
+        <form action="/auth/signout" method="post" className="mt-6 md:mt-auto md:pt-6">
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[0.95rem] text-[#8fb3a4] transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lamp/70 md:py-2"
+          >
+            <SignOutIcon className="h-4 w-4" />
+            Sign out
+          </button>
+        </form>
       </aside>
-    </>
+    </div>
   );
 }

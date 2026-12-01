@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentResident } from "@/lib/auth";
 import { canAccessAdminArea } from "@/lib/auth-roles";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { displayFont } from "@/lib/fonts";
 
 export default async function AdminLayout({
   children,
@@ -22,9 +23,13 @@ export default async function AdminLayout({
     process.env.NEXT_PUBLIC_ESTATE_NAME ?? "Estate Management";
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div
+      className={`${displayFont.variable} estate-theme flex min-h-dvh flex-col bg-zinc-50 text-zinc-900 md:flex-row dark:bg-zinc-950 dark:text-zinc-100`}
+    >
       <AdminNav estateName={estateName} role={resident.role} />
-      <main className="flex-1 p-4 md:p-6">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pt-6 pb-12 md:px-8 md:pt-8 print:p-0">
+        <div className="mx-auto max-w-6xl">{children}</div>
+      </main>
     </div>
   );
 }
