@@ -1,6 +1,8 @@
 "use client";
 
 import { exportToCSV, formatCurrency, type DieselPoolTotals } from "@/lib/utils";
+import { plural } from "@/lib/plural";
+import { buttonSecondary, panel } from "@/components/ui/styles";
 
 interface DieselReportRow {
   flat_number: string;
@@ -68,9 +70,9 @@ export function ReportsView({
           : r.dieselNotApplicable
             ? "Off generator"
             : r.owedCycles > 0
-              ? `Owes ${r.owedCycles} cycle(s)`
+              ? `Owes ${plural(r.owedCycles, "cycle")}`
               : r.aheadCycles > 0
-                ? `Ahead ${r.aheadCycles} cycle(s)`
+                ? `Ahead ${plural(r.aheadCycles, "cycle")}`
                 : "Paid up",
     }));
     const csv = exportToCSV(rows, [
@@ -159,203 +161,75 @@ export function ReportsView({
     downloadCSV(csv, "facility-performance.csv");
   };
 
-  const handlePrint = () => window.print();
-
   return (
-    <div className="space-y-8 print:space-y-6">
-      <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
-        <button
-          onClick={handlePrint}
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          Print for AGM
-        </button>
-      </div>
-      <section className="break-inside-avoid">
-        <div className="mb-3 flex items-center justify-between print:justify-start">
-          <h2 className="text-lg font-semibold">Diesel fund</h2>
-          <button
-            onClick={handleExportDiesel}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 print:hidden dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            Export CSV
-          </button>
-        </div>
-        <div className="mb-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded border border-zinc-200 px-3 py-2 dark:border-zinc-700">
-            <span className="text-zinc-500">Collected this cycle</span>
-            <p className="font-medium">{formatCurrency(dieselPool.collectedThisCycle)}</p>
-          </div>
-          <div className="rounded border border-zinc-200 px-3 py-2 dark:border-zinc-700">
-            <span className="text-zinc-500">Purchases this cycle</span>
-            <p className="font-medium">{formatCurrency(dieselPool.purchasesThisCycle)}</p>
-          </div>
-          <div className="rounded border border-zinc-200 px-3 py-2 dark:border-zinc-700">
-            <span className="text-zinc-500">Net fund (all time)</span>
-            <p className="font-medium">{formatCurrency(dieselPool.netLifetime)}</p>
-          </div>
-        </div>
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-          <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
-            <thead className="bg-zinc-50 dark:bg-zinc-900">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Flat
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Owner
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Gen.
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  This cycle
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Expected
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Paid
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Balance
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200 bg-white dark:divide-zinc-800 dark:bg-zinc-950">
-              {dieselReport.map((r) => (
-                <tr key={r.flat_number}>
-                  <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {r.flat_number}
-                    {r.isFormerResident && (
-                      <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                        Former resident
-                      </span>
-                    )}
-                    {!r.isFormerResident && r.leftAfterCycle != null && (
-                      <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                        Left after cycle {r.leftAfterCycle}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
-                    {r.owner_name}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-zinc-600">
-                    {r.dieselOnGenerator ? "Yes" : "No"}
-                  </td>
-                  <td className="px-4 py-3 text-right text-sm">
-                    {r.dieselNotApplicable ? "—" : formatCurrency(r.paidCurrentCycle)}
-                  </td>
-                  <td className="px-4 py-3 text-right text-sm">
-                    {r.dieselNotApplicable ? "—" : formatCurrency(r.totalExpected)}
-                  </td>
-                  <td className="px-4 py-3 text-right text-sm">
-                    {r.dieselNotApplicable ? "—" : formatCurrency(r.totalPaid)}
-                  </td>
-                  <td className="px-4 py-3 text-right text-sm">
-                    {r.dieselNotApplicable ? (
-                      "—"
-                    ) : r.balance < 0 ? (
-                      <span className="text-amber-600">-{formatCurrency(Math.abs(r.balance))}</span>
-                    ) : r.balance > 0 ? (
-                      <span className="text-emerald-600">+{formatCurrency(r.balance)}</span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-sm">
-                    {r.isFormerResident ? (
-                      <span className="text-zinc-500">Former resident</span>
-                    ) : r.leftAfterCycle != null ? (
-                      <span className="text-zinc-500">
-                        Left generator after cycle {r.leftAfterCycle}
-                      </span>
-                    ) : r.dieselNotApplicable ? (
-                      <span className="text-zinc-500">Off generator</span>
-                    ) : r.owedCycles > 0 ? (
-                      <span className="text-amber-600">Owes {r.owedCycles} cycle(s)</span>
-                    ) : r.aheadCycles > 0 ? (
-                      <span className="text-emerald-600">Ahead {r.aheadCycles} cycle(s)</span>
-                    ) : (
-                      <span className="text-zinc-500">Paid up</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <div className="space-y-10 print:space-y-6">
+      <section aria-labelledby="diesel-report-heading" className="break-inside-avoid">
+        <SectionHead
+          id="diesel-report-heading"
+          title="Diesel fund"
+          exportFor="the diesel fund"
+          onExport={handleExportDiesel}
+        />
+        <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <Stat label="Collected this cycle" value={formatCurrency(dieselPool.collectedThisCycle)} />
+          <Stat label="Purchases this cycle" value={formatCurrency(dieselPool.purchasesThisCycle)} />
+          <Stat
+            label="Net fund (all time)"
+            value={formatCurrency(dieselPool.netLifetime)}
+            className="col-span-2 lg:col-span-1"
+          />
+        </dl>
 
-      <section className="break-inside-avoid">
-        <h2 className="mb-3 text-lg font-semibold">Service charge</h2>
-        {serviceChargeReport.map(({ period, unitStatuses }) => (
-          <div key={period.id} className="mb-6">
-            <div className="mb-2 flex items-center justify-between print:justify-start">
-              <span className="font-medium">{period.period_label}</span>
-              <button
-                onClick={() => handleExportServiceCharge(period.period_label, unitStatuses)}
-                className="rounded border border-zinc-300 px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-50 print:hidden dark:border-zinc-600 dark:hover:bg-zinc-800"
-              >
-                Export CSV
-              </button>
-            </div>
-            <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+        {dieselReport.length === 0 ? (
+          <EmptyNote>No units to report on yet.</EmptyNote>
+        ) : (
+          <>
+            <div className={tableWrap}>
               <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
                 <thead className="bg-zinc-50 dark:bg-zinc-900">
                   <tr>
-                    <th className="px-4 py-2 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                      Flat
-                    </th>
-                    <th className="px-4 py-2 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                      Owner
-                    </th>
-                    <th className="px-4 py-2 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                      Status
-                    </th>
-                    <th className="px-4 py-2 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                      Amount
-                    </th>
+                    <th className={thLeft}>Flat</th>
+                    <th className={thLeft}>Owner</th>
+                    <th className={thLeft}>On generator</th>
+                    <th className={thRight}>This cycle</th>
+                    <th className={thRight}>Expected</th>
+                    <th className={thRight}>Paid</th>
+                    <th className={thRight}>Balance</th>
+                    <th className={thLeft}>Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white dark:divide-zinc-800 dark:bg-zinc-950">
-                  {unitStatuses.map((u) => {
-                    const partial = !u.paid && u.amountPaid > 0;
+                <tbody className="divide-y divide-zinc-100 bg-white dark:divide-zinc-800 dark:bg-zinc-900">
+                  {dieselReport.map((r) => {
+                    const status = dieselStatus(r);
                     return (
-                      <tr key={u.flat_number}>
-                        <td className="px-4 py-2 text-sm">{u.flat_number}</td>
-                        <td className="px-4 py-2 text-sm">{u.owner_name}</td>
-                        <td className="px-4 py-2 text-sm">
-                          {!u.obligationApplies ? (
-                            <span className="text-zinc-500">Not liable</span>
-                          ) : u.paid ? (
-                            <span className="text-emerald-600">Paid</span>
-                          ) : partial ? (
-                            <span className="text-orange-600">Partial</span>
-                          ) : (
-                            <span className="text-amber-600">Outstanding</span>
+                      <tr key={r.flat_number}>
+                        <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                          {r.flat_number}
+                          {r.isFormerResident && <Tag>Former resident</Tag>}
+                          {!r.isFormerResident && r.leftAfterCycle != null && (
+                            <Tag>Left after cycle {r.leftAfterCycle}</Tag>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-right text-sm">
-                          {!u.obligationApplies ? (
-                            <span className="text-zinc-400">—</span>
-                          ) : u.paid ? (
-                            formatCurrency(u.amountPerUnit)
-                          ) : (
-                            <span>
-                              {formatCurrency(u.amountPaid)} /{" "}
-                              {formatCurrency(u.amountPerUnit)}
-                              {partial && (
-                                <span className="ml-1 text-xs text-zinc-500">
-                                  (owes {formatCurrency(u.amountOwed)})
-                                </span>
-                              )}
-                            </span>
-                          )}
+                        <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
+                          {r.owner_name}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                          {r.dieselOnGenerator ? "Yes" : "No"}
+                        </td>
+                        <td className={tdMoney}>
+                          {r.dieselNotApplicable ? "—" : formatCurrency(r.paidCurrentCycle)}
+                        </td>
+                        <td className={tdMoney}>
+                          {r.dieselNotApplicable ? "—" : formatCurrency(r.totalExpected)}
+                        </td>
+                        <td className={tdMoney}>
+                          {r.dieselNotApplicable ? "—" : formatCurrency(r.totalPaid)}
+                        </td>
+                        <td className={tdMoney}>
+                          <DieselBalanceFigure r={r} />
+                        </td>
+                        <td className={`px-4 py-3 text-sm ${TONE[status.tone]}`}>
+                          {status.text}
                         </td>
                       </tr>
                     );
@@ -363,69 +237,340 @@ export function ReportsView({
                 </tbody>
               </table>
             </div>
-          </div>
-        ))}
+
+            <ul className={phoneList} aria-label="Diesel fund by flat">
+              {dieselReport.map((r) => {
+                const status = dieselStatus(r);
+                return (
+                  <li key={r.flat_number} className="px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                          {r.flat_number}
+                        </p>
+                        <p className="truncate text-sm text-zinc-600 dark:text-zinc-400">
+                          {r.owner_name}
+                        </p>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          {r.dieselOnGenerator ? "On the generator" : "Not on the generator"}
+                        </p>
+                      </div>
+                      <p className={`shrink-0 text-right text-sm font-medium ${TONE[status.tone]}`}>
+                        {status.text}
+                      </p>
+                    </div>
+                    {!r.dieselNotApplicable && (
+                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-zinc-100 pt-3 text-sm dark:border-zinc-800">
+                        <MiniFigure label="This cycle" value={formatCurrency(r.paidCurrentCycle)} />
+                        <MiniFigure label="Expected" value={formatCurrency(r.totalExpected)} />
+                        <MiniFigure label="Paid" value={formatCurrency(r.totalPaid)} />
+                        <MiniFigure label="Balance" value={<DieselBalanceFigure r={r} />} />
+                      </dl>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </section>
 
-      <section className="break-inside-avoid">
-        <div className="mb-3 flex items-center justify-between print:justify-start">
-          <h2 className="text-lg font-semibold">Facility performance</h2>
-          <button
-            onClick={handleExportFacility}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 print:hidden dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            Export CSV
-          </button>
-        </div>
-        <p className="mb-3 text-sm text-zinc-500">
-          Percentage of services marked &quot;Done&quot; in the last 3 months
-        </p>
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-          <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
-            <thead className="bg-zinc-50 dark:bg-zinc-900">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Service
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Done
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  Total
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                  %
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200 bg-white dark:divide-zinc-800 dark:bg-zinc-950">
-              {facilityReport.map((r) => (
-                <tr key={r.serviceName}>
-                  <td className="px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {r.serviceName}
-                  </td>
-                  <td className="px-4 py-3 text-right text-sm">{r.doneCount}</td>
-                  <td className="px-4 py-3 text-right text-sm">{r.total}</td>
-                  <td className="px-4 py-3 text-right text-sm">
-                    <span
-                      className={
-                        r.pct >= 80
-                          ? "text-emerald-600"
-                          : r.pct >= 50
-                            ? "text-amber-600"
-                            : "text-red-600"
-                      }
-                    >
-                      {r.pct}%
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section aria-labelledby="service-report-heading" className="break-inside-avoid">
+        <h2 id="service-report-heading" className="mb-3 text-lg font-semibold">
+          Service charge
+        </h2>
+        {serviceChargeReport.length === 0 && (
+          <EmptyNote>No service charge levies have been set up yet.</EmptyNote>
+        )}
+        <div className="space-y-6">
+          {serviceChargeReport.map(({ period, unitStatuses }) => {
+            const headingId = `levy-${period.id}`;
+            return (
+              <div key={period.id} role="group" aria-labelledby={headingId}>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 print:justify-start">
+                  <h3 id={headingId} className="font-medium text-zinc-900 dark:text-zinc-100">
+                    {period.period_label}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => handleExportServiceCharge(period.period_label, unitStatuses)}
+                    className={`${buttonSecondary} print:hidden`}
+                  >
+                    Export CSV<span className="sr-only"> for {period.period_label}</span>
+                  </button>
+                </div>
+
+                <div className={tableWrap}>
+                  <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
+                    <thead className="bg-zinc-50 dark:bg-zinc-900">
+                      <tr>
+                        <th className={thLeft}>Flat</th>
+                        <th className={thLeft}>Owner</th>
+                        <th className={thLeft}>Status</th>
+                        <th className={thRight}>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 bg-white dark:divide-zinc-800 dark:bg-zinc-900">
+                      {unitStatuses.map((u) => (
+                        <tr key={u.flat_number}>
+                          <td className="px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                            {u.flat_number}
+                          </td>
+                          <td className="px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300">
+                            {u.owner_name}
+                          </td>
+                          <td className="px-4 py-2.5 text-sm">
+                            <LevyStatus u={u} />
+                          </td>
+                          <td className="px-4 py-2.5 text-right text-sm text-zinc-900 tabular-nums dark:text-zinc-100">
+                            <LevyAmount u={u} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <ul className={phoneList} aria-label={`${period.period_label} by flat`}>
+                  {unitStatuses.map((u) => (
+                    <li key={u.flat_number} className="flex items-start justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                          {u.flat_number}
+                        </p>
+                        <p className="truncate text-sm text-zinc-600 dark:text-zinc-400">
+                          {u.owner_name}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right text-sm">
+                        <p className="font-medium">
+                          <LevyStatus u={u} />
+                        </p>
+                        <p className="text-zinc-700 tabular-nums dark:text-zinc-300">
+                          <LevyAmount u={u} />
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </div>
       </section>
+
+      <section aria-labelledby="facility-report-heading" className="break-inside-avoid">
+        <SectionHead
+          id="facility-report-heading"
+          title="Facility performance"
+          description="How many of the last 3 months each service was marked done."
+          exportFor="facility performance"
+          onExport={handleExportFacility}
+        />
+        {facilityReport.length === 0 ? (
+          <EmptyNote>No active facility services to report on.</EmptyNote>
+        ) : (
+          <>
+            <div className={tableWrap}>
+              <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
+                <thead className="bg-zinc-50 dark:bg-zinc-900">
+                  <tr>
+                    <th className={thLeft}>Service</th>
+                    <th className={thRight}>Months done</th>
+                    <th className={thRight}>Months</th>
+                    <th className={thRight}>Delivery</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 bg-white dark:divide-zinc-800 dark:bg-zinc-900">
+                  {facilityReport.map((r) => (
+                    <tr key={r.serviceName}>
+                      <td className="px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                        {r.serviceName}
+                      </td>
+                      <td className={tdMoney}>{r.doneCount}</td>
+                      <td className={tdMoney}>{r.total}</td>
+                      <td className={`px-4 py-3 text-right text-sm font-medium tabular-nums ${deliveryTone(r.pct)}`}>
+                        {r.pct}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className={phoneList} aria-label="Facility performance by service">
+              {facilityReport.map((r) => (
+                <li key={r.serviceName} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-zinc-900 dark:text-zinc-100">{r.serviceName}</p>
+                    <p className="text-sm text-zinc-600 tabular-nums dark:text-zinc-400">
+                      Done {r.doneCount} of {plural(r.total, "month")}
+                    </p>
+                  </div>
+                  <p className={`shrink-0 text-lg font-semibold tabular-nums ${deliveryTone(r.pct)}`}>
+                    {r.pct}%
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
     </div>
+  );
+}
+
+const thLeft =
+  "px-4 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400";
+const thRight =
+  "px-4 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400";
+const tdMoney =
+  "px-4 py-3 text-right text-sm text-zinc-900 tabular-nums dark:text-zinc-100";
+/** Full table from md up, and always on paper. */
+const tableWrap = `${panel} hidden overflow-x-auto md:block print:block`;
+/** Stacked rows for phones; never printed (the table prints instead). */
+const phoneList = `${panel} divide-y divide-zinc-100 md:hidden print:hidden dark:divide-zinc-800`;
+
+const TONE = {
+  muted: "text-zinc-500 dark:text-zinc-400",
+  owed: "text-amber-700 dark:text-amber-300",
+  ahead: "text-emerald-700 dark:text-emerald-400",
+} as const;
+
+function dieselStatus(r: DieselReportRow): { text: string; tone: keyof typeof TONE } {
+  if (r.isFormerResident) return { text: "Former resident", tone: "muted" };
+  if (r.leftAfterCycle != null)
+    return { text: `Left generator after cycle ${r.leftAfterCycle}`, tone: "muted" };
+  if (r.dieselNotApplicable) return { text: "Off generator", tone: "muted" };
+  if (r.owedCycles > 0) return { text: `Owes ${plural(r.owedCycles, "cycle")}`, tone: "owed" };
+  if (r.aheadCycles > 0) return { text: `${plural(r.aheadCycles, "cycle")} ahead`, tone: "ahead" };
+  return { text: "Paid up", tone: "muted" };
+}
+
+function DieselBalanceFigure({ r }: { r: DieselReportRow }) {
+  if (r.dieselNotApplicable) return <>—</>;
+  if (r.balance < 0)
+    return (
+      <span className="text-amber-700 dark:text-amber-300">
+        -{formatCurrency(Math.abs(r.balance))}
+      </span>
+    );
+  if (r.balance > 0)
+    return (
+      <span className="text-emerald-700 dark:text-emerald-400">
+        +{formatCurrency(r.balance)}
+      </span>
+    );
+  return <>—</>;
+}
+
+type LevyRow = ServiceChargePeriodReport["unitStatuses"][number];
+
+function LevyStatus({ u }: { u: LevyRow }) {
+  const partial = !u.paid && u.amountPaid > 0;
+  if (!u.obligationApplies)
+    return <span className="text-zinc-500 dark:text-zinc-400">Not liable</span>;
+  if (u.paid) return <span className="text-emerald-700 dark:text-emerald-400">Paid</span>;
+  if (partial) return <span className="text-orange-700 dark:text-orange-300">Partial</span>;
+  return <span className="text-amber-700 dark:text-amber-300">Outstanding</span>;
+}
+
+function LevyAmount({ u }: { u: LevyRow }) {
+  const partial = !u.paid && u.amountPaid > 0;
+  if (!u.obligationApplies)
+    return <span className="text-zinc-400 dark:text-zinc-500">—</span>;
+  if (u.paid) return <>{formatCurrency(u.amountPerUnit)}</>;
+  return (
+    <span>
+      {formatCurrency(u.amountPaid)} of {formatCurrency(u.amountPerUnit)}
+      {partial && (
+        <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+          owes {formatCurrency(u.amountOwed)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function deliveryTone(pct: number) {
+  return pct >= 80
+    ? "text-emerald-700 dark:text-emerald-400"
+    : pct >= 50
+      ? "text-amber-700 dark:text-amber-300"
+      : "text-red-700 dark:text-red-400";
+}
+
+function SectionHead({
+  id,
+  title,
+  description,
+  exportFor,
+  onExport,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  exportFor: string;
+  onExport: () => void;
+}) {
+  return (
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 print:justify-start">
+      <div className="min-w-0">
+        <h2 id={id} className="text-lg font-semibold">
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>
+        )}
+      </div>
+      <button type="button" onClick={onExport} className={`${buttonSecondary} print:hidden`}>
+        Export CSV<span className="sr-only"> for {exportFor}</span>
+      </button>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  className = "",
+}: {
+  label: string;
+  value: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`${panel} px-4 py-3 ${className}`}>
+      <dt className="text-sm text-zinc-600 dark:text-zinc-400">{label}</dt>
+      <dd className="mt-1 text-lg font-semibold text-zinc-900 tabular-nums md:text-xl dark:text-zinc-50">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function MiniFigure({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+      <dd className="font-medium text-zinc-900 tabular-nums dark:text-zinc-100">{value}</dd>
+    </div>
+  );
+}
+
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+      {children}
+    </span>
+  );
+}
+
+function EmptyNote({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-2xl border border-dashed border-zinc-300 px-5 py-6 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+      {children}
+    </p>
   );
 }
 

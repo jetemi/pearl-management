@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { DieselFundView } from "@/components/diesel/diesel-fund-view";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   getDieselPoolTotals,
   getUnitDieselBalance,
@@ -65,9 +66,10 @@ export default async function DieselPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-        Diesel Fund
-      </h1>
+      <PageHeader
+        title="Diesel fund"
+        description="Record what each flat pays toward generator diesel, log the diesel the estate buys, and see who owes and who is ahead."
+      />
       <DieselFundView
         currentCycle={currentCycle}
         pastCycles={pastCycles ?? []}

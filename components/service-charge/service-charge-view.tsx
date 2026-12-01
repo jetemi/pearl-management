@@ -8,6 +8,14 @@ import { formatCurrency, type ServiceChargePeriodStatus } from "@/lib/utils";
 import { format } from "date-fns";
 import { exportToCSV } from "@/lib/utils";
 import { sendServiceChargeOverdueReminder } from "@/lib/actions/email";
+import { plural } from "@/lib/plural";
+import {
+  buttonPrimary,
+  buttonSecondary,
+  field,
+  fieldLabel,
+  panel,
+} from "@/components/ui/styles";
 
 interface UnitStatus {
   unit: {
@@ -143,145 +151,165 @@ export function ServiceChargeView({
       ? "Service charge (all selected levies)"
       : selectedTemplate?.period_label ?? "Service charge";
 
+  const hasTemplates = templates.length > 0;
+  const paidCount = tableRows.length - defaultersRows.length;
+
+  const createTemplateButton = (primary: boolean) => (
+    <button
+      type="button"
+      onClick={() => setShowNewTemplate(true)}
+      className={primary ? buttonPrimary : buttonSecondary}
+    >
+      Create levy template
+    </button>
+  );
+
+  const defaulterActions =
+    defaultersRows.length > 0 ? (
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={handleExportDefaulters} className={buttonSecondary}>
+          Export defaulters CSV
+        </button>
+        <EmailDefaultersButton periodLabel={emailPeriodLabel} defaulters={defaultersWithEmail} />
+      </div>
+    ) : null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
+        {!hasTemplates && createTemplateButton(true)}
         <button
-          onClick={() => setShowNewTemplate(true)}
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-        >
-          Create levy template
-        </button>
-        <button
-          onClick={() => setShowNewObligation(true)}
-          disabled={units.length === 0}
-          className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          Add levy for flat
-        </button>
-        <button
+          type="button"
           onClick={() => setShowRecordPayment(true)}
           disabled={obligationOptions.length === 0}
-          className="rounded-md border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-600 hover:bg-emerald-50 disabled:opacity-50 dark:hover:bg-emerald-900/20"
+          className={hasTemplates ? buttonPrimary : buttonSecondary}
         >
           Record payment
         </button>
-        {defaultersRows.length > 0 && (
-          <>
-            <button
-              onClick={handleExportDefaulters}
-              className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              Export defaulters CSV
-            </button>
-            <EmailDefaultersButton
-              periodLabel={emailPeriodLabel}
-              defaulters={defaultersWithEmail}
-            />
-          </>
-        )}
+        <button
+          type="button"
+          onClick={() => setShowNewObligation(true)}
+          disabled={units.length === 0}
+          className={buttonSecondary}
+        >
+          Add levy for flat
+        </button>
+        {hasTemplates && createTemplateButton(false)}
       </div>
 
-      {templates.length === 0 ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-900/20">
-          <p className="text-amber-800 dark:text-amber-200">
-            No levy templates yet. Create a template (default amount for new levies) to begin.
-          </p>
+      {!hasTemplates ? (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-400/25 dark:bg-amber-400/10">
+            <p className="text-amber-900 dark:text-amber-200">
+              No levy templates yet. Create one to set the default amount each flat is charged,
+              then add the levy to each flat.
+            </p>
+          </div>
+          {defaulterActions}
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedTemplateId(null)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                selectedTemplateId === null
-                  ? "bg-emerald-600 text-white"
-                  : "border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              }`}
-            >
+          <div
+            role="group"
+            aria-label="Show levy"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-visible md:px-0"
+          >
+            <FilterChip selected={selectedTemplateId === null} onClick={() => setSelectedTemplateId(null)}>
               All levies
-            </button>
+            </FilterChip>
             {templates.map((t) => (
-              <button
+              <FilterChip
                 key={t.id}
-                type="button"
+                selected={selectedTemplateId === t.id}
                 onClick={() => setSelectedTemplateId(t.id)}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                  selectedTemplateId === t.id
-                    ? "bg-emerald-600 text-white"
-                    : "border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                }`}
               >
                 {t.period_label}
-              </button>
+              </FilterChip>
             ))}
           </div>
 
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
-              {selectedTemplateId === null ? (
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                  All levies (per-flat amounts and windows)
-                </span>
-              ) : selectedTemplate ? (
+          <section aria-labelledby="levy-summary-heading" className={`${panel} p-4 md:p-5`}>
+            <h2 id="levy-summary-heading" className="text-lg font-semibold">
+              {selectedTemplateId === null ? "All levies" : (selectedTemplate?.period_label ?? "Levy")}
+            </h2>
+            {selectedTemplateId === null && (
+              <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
+                Each flat&apos;s levy keeps its own amount and billing window.
+              </p>
+            )}
+            <dl className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {selectedTemplateId !== null && selectedTemplate && (
                 <>
-                  <span className="font-medium">{selectedTemplate.period_label}</span>
-                  <span className="text-zinc-600 dark:text-zinc-400">
-                    Default ₦{Number(selectedTemplate.amount_per_unit).toLocaleString()}
-                  </span>
+                  <SummaryFigure
+                    label="Default per flat"
+                    value={formatCurrency(Number(selectedTemplate.amount_per_unit))}
+                  />
                   {selectedTemplate.due_date && (
-                    <span className="text-sm text-zinc-500">
-                      Template due:{" "}
-                      {format(new Date(selectedTemplate.due_date), "MMM d, yyyy")}
-                    </span>
+                    <SummaryFigure
+                      label="Template due"
+                      value={format(new Date(selectedTemplate.due_date), "MMM d, yyyy")}
+                    />
                   )}
                 </>
-              ) : null}
+              )}
+              <SummaryFigure
+                label="Paid"
+                value={
+                  <>
+                    {paidCount}
+                    <span className="font-normal text-zinc-500 dark:text-zinc-400">
+                      {" "}
+                      of {tableRows.length}
+                    </span>
+                  </>
+                }
+              />
+              <SummaryFigure
+                label="Still owing"
+                value={
+                  <span className={defaultersRows.length > 0 ? "text-amber-700 dark:text-amber-300" : undefined}>
+                    {defaultersRows.length}
+                  </span>
+                }
+              />
+            </dl>
+          </section>
+
+          <section aria-labelledby="levy-list-heading">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h2 id="levy-list-heading" className="text-lg font-semibold">
+                Payments by flat
+              </h2>
+              {defaulterActions}
             </div>
 
             {tableRows.length === 0 ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                No levy obligations for this filter. Use &quot;Add levy for flat&quot; to assign
-                an amount and billing window to a unit.
+              <p className="rounded-2xl border border-dashed border-zinc-300 px-5 py-6 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+                No flats have this levy yet. Use Add levy for flat to give a flat an amount and
+                billing window.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-                <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
-                  <thead className="bg-zinc-50 dark:bg-zinc-900">
-                    <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                        Flat
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                        Owner
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                        Levy
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                        Window
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                        Status
-                      </th>
-                      <th className="px-4 py-3 text-right text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
-                        Amount
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 bg-white dark:divide-zinc-800 dark:bg-zinc-950">
-                    {tableRows.map(({ unit, s }) => {
-                      const partial = !s.paid && s.amountPaid > 0;
-                      return (
+              <>
+                <div className={`${panel} hidden overflow-x-auto md:block`}>
+                  <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
+                    <thead className="bg-zinc-50 dark:bg-zinc-900">
+                      <tr>
+                        <th className={thLeft}>Flat</th>
+                        <th className={thLeft}>Owner</th>
+                        <th className={thLeft}>Levy</th>
+                        <th className={thLeft}>Window</th>
+                        <th className={thLeft}>Status</th>
+                        <th className="px-4 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                          Amount
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 bg-white dark:divide-zinc-800 dark:bg-zinc-900">
+                      {tableRows.map(({ unit, s }) => (
                         <tr key={s.periodId}>
                           <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
                             {unit.flat_number}
-                            {unit.isFormerResident && (
-                              <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                                Former resident
-                              </span>
-                            )}
+                            {unit.isFormerResident && <FormerTag />}
                           </td>
                           <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
                             {unit.owner_name}
@@ -293,56 +321,52 @@ export function ServiceChargeView({
                             {formatWindow(s.periodStart, s.periodEnd)}
                           </td>
                           <td className="px-4 py-3">
-                            {s.paid ? (
-                              <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
-                                Paid
-                              </span>
-                            ) : partial ? (
-                              <span className="inline-flex rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800 dark:bg-orange-900/30 dark:text-orange-200">
-                                Partial
-                              </span>
-                            ) : (
-                              <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-                                Outstanding
-                              </span>
-                            )}
+                            <StatusPill s={s} />
                           </td>
-                          <td className="px-4 py-3 text-right text-sm">
-                            {s.paid ? (
-                              formatCurrency(s.amountPerUnit)
-                            ) : partial ? (
-                              <span>
-                                <span className="text-zinc-900 dark:text-zinc-100">
-                                  {formatCurrency(s.amountPaid)}
-                                </span>
-                                <span className="text-zinc-500"> / </span>
-                                <span className="text-zinc-600 dark:text-zinc-400">
-                                  {formatCurrency(s.amountPerUnit)}
-                                </span>
-                                <span className="mt-0.5 block text-xs text-amber-700 dark:text-amber-300">
-                                  Owes {formatCurrency(s.amountOwed)}
-                                </span>
-                              </span>
-                            ) : (
-                              <span>
-                                <span className="font-medium text-amber-800 dark:text-amber-200">
-                                  {formatCurrency(s.amountOwed)}
-                                </span>
-                                <span className="text-zinc-500"> / </span>
-                                <span className="text-zinc-500">
-                                  {formatCurrency(s.amountPerUnit)}
-                                </span>
-                              </span>
-                            )}
+                          <td className="px-4 py-3 text-right text-sm tabular-nums">
+                            <LevyAmount s={s} />
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <ul
+                  aria-label="Levies by flat"
+                  className={`${panel} divide-y divide-zinc-100 md:hidden dark:divide-zinc-800`}
+                >
+                  {tableRows.map(({ unit, s }) => (
+                    <li key={s.periodId} className="px-4 py-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                            {unit.flat_number}
+                            {unit.isFormerResident && <FormerTag />}
+                          </p>
+                          <p className="truncate text-sm text-zinc-600 dark:text-zinc-400">
+                            {unit.owner_name}
+                          </p>
+                        </div>
+                        <StatusPill s={s} />
+                      </div>
+                      <div className="mt-2 flex items-end justify-between gap-3 text-sm">
+                        <div className="min-w-0">
+                          <p className="text-zinc-700 dark:text-zinc-300">{s.periodLabel}</p>
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                            {formatWindow(s.periodStart, s.periodEnd)}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right tabular-nums">
+                          <LevyAmount s={s} />
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
-          </div>
+          </section>
         </>
       )}
 
@@ -387,6 +411,95 @@ export function ServiceChargeView({
   );
 }
 
+const thLeft =
+  "px-4 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400";
+
+function FilterChip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-50 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-zinc-950 ${
+        selected
+          ? "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400"
+          : "border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SummaryFigure({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-800/60">
+      <dt className="text-sm text-zinc-600 dark:text-zinc-400">{label}</dt>
+      <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">{value}</dd>
+    </div>
+  );
+}
+
+function FormerTag() {
+  return (
+    <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+      Former resident
+    </span>
+  );
+}
+
+function StatusPill({ s }: { s: ServiceChargePeriodStatus }) {
+  const partial = !s.paid && s.amountPaid > 0;
+  const base = "inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold";
+  if (s.paid)
+    return (
+      <span className={`${base} bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300`}>
+        Paid
+      </span>
+    );
+  if (partial)
+    return (
+      <span className={`${base} bg-orange-50 text-orange-800 dark:bg-orange-400/10 dark:text-orange-300`}>
+        Partial
+      </span>
+    );
+  return (
+    <span className={`${base} bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200`}>
+      Outstanding
+    </span>
+  );
+}
+
+function LevyAmount({ s }: { s: ServiceChargePeriodStatus }) {
+  const partial = !s.paid && s.amountPaid > 0;
+  if (s.paid)
+    return <span className="text-zinc-900 dark:text-zinc-100">{formatCurrency(s.amountPerUnit)}</span>;
+  if (partial)
+    return (
+      <span>
+        <span className="text-zinc-900 dark:text-zinc-100">{formatCurrency(s.amountPaid)}</span>
+        <span className="text-zinc-500 dark:text-zinc-400"> of {formatCurrency(s.amountPerUnit)}</span>
+        <span className="mt-0.5 block text-xs text-amber-700 dark:text-amber-300">
+          Owes {formatCurrency(s.amountOwed)}
+        </span>
+      </span>
+    );
+  return (
+    <span>
+      <span className="font-medium text-amber-800 dark:text-amber-200">{formatCurrency(s.amountOwed)}</span>
+      <span className="text-zinc-500 dark:text-zinc-400"> of {formatCurrency(s.amountPerUnit)}</span>
+    </span>
+  );
+}
+
 function EmailDefaultersButton({
   periodLabel,
   defaulters,
@@ -423,7 +536,7 @@ function EmailDefaultersButton({
           "sent" in result && typeof result.sent === "number"
             ? result.sent
             : withEmail.length;
-        toast.success(`Reminder sent to ${n} resident(s)`);
+        toast.success(`Reminder sent to ${plural(n, "resident")}`);
       } else {
         toast.error(
           typeof result.error === "string"
@@ -442,11 +555,12 @@ function EmailDefaultersButton({
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={loading}
-      className="rounded-md border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:border-blue-500 dark:text-blue-400 dark:hover:bg-blue-900/20 disabled:opacity-50"
+      className={buttonSecondary}
     >
-      {loading ? "Sending…" : `Email ${withEmail.length} defaulter(s)`}
+      {loading ? "Sending…" : `Email ${plural(withEmail.length, "defaulter")}`}
     </button>
   );
 }
@@ -487,61 +601,62 @@ function CreateTemplateModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
-        <h3 className="mb-4 text-lg font-semibold">Create levy template</h3>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/60 backdrop-blur-sm sm:items-center sm:p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="sc-template-title" className="max-w-md max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-6 dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800">
+        <h2 id="sc-template-title" className="mb-4 text-lg font-semibold">Create levy template</h2>
         <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
           Default amount per unit when you add a levy for a flat from this template. Each flat
           can still get a custom amount and billing window.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium">Template label</label>
+            <label htmlFor="sc-template-label" className={fieldLabel}>Template label</label>
             <input
+              id="sc-template-label"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
-              placeholder="e.g. 2026 Annual Levy"
+              className={field}
+              placeholder="e.g. 2026 annual levy"
               required
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">
-              Default amount (₦)
-            </label>
+            <label htmlFor="sc-template-amount" className={fieldLabel}>Default amount (₦)</label>
             <input
+              id="sc-template-amount"
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               min="0"
               step="0.01"
               required
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Reference due date (optional)</label>
+            <label htmlFor="sc-template-due" className={fieldLabel}>Reference due date (optional)</label>
             <input
+              id="sc-template-due"
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded px-4 py-2 text-zinc-600 hover:text-zinc-800"
+              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 disabled:opacity-50"
+              className={buttonPrimary}
             >
-              {loading ? "Creating..." : "Create"}
+              {loading ? "Creating…" : "Create template"}
             </button>
           </div>
         </form>
@@ -614,16 +729,17 @@ function CreateObligationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
-        <h3 className="mb-4 text-lg font-semibold">Add levy for flat</h3>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/60 backdrop-blur-sm sm:items-center sm:p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="sc-levy-title" className="max-w-md max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-6 dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800">
+        <h2 id="sc-levy-title" className="mb-4 text-lg font-semibold">Add levy for flat</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium">Flat</label>
+            <label htmlFor="sc-levy-unit" className={fieldLabel}>Flat</label>
             <select
+              id="sc-levy-unit"
               value={unitId}
               onChange={(e) => setUnitId(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               required
             >
               <option value="">Select unit</option>
@@ -635,11 +751,12 @@ function CreateObligationModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Template (optional)</label>
+            <label htmlFor="sc-levy-template" className={fieldLabel}>Template (optional)</label>
             <select
+              id="sc-levy-template"
               value={templateId}
               onChange={(e) => onTemplateChange(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
             >
               <option value="">None — custom levy</option>
               {templates.map((t) => (
@@ -650,22 +767,24 @@ function CreateObligationModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Levy label</label>
+            <label htmlFor="sc-levy-label" className={fieldLabel}>Levy label</label>
             <input
+              id="sc-levy-label"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               placeholder="e.g. 2026/27 service charge"
               required
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Amount (₦)</label>
+            <label htmlFor="sc-levy-amount" className={fieldLabel}>Amount (₦)</label>
             <input
+              id="sc-levy-amount"
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               min="0"
               step="0.01"
               required
@@ -673,22 +792,24 @@ function CreateObligationModal({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="mb-1 block text-sm font-medium">Period start</label>
+              <label htmlFor="sc-levy-start" className={fieldLabel}>Period start</label>
               <input
+                id="sc-levy-start"
                 type="date"
                 value={periodStart}
                 onChange={(e) => setPeriodStart(e.target.value)}
-                className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+                className={field}
                 required
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Period end</label>
+              <label htmlFor="sc-levy-end" className={fieldLabel}>Period end</label>
               <input
+                id="sc-levy-end"
                 type="date"
                 value={periodEnd}
                 onChange={(e) => setPeriodEnd(e.target.value)}
-                className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+                className={field}
                 required
               />
             </div>
@@ -697,16 +818,16 @@ function CreateObligationModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded px-4 py-2 text-zinc-600 hover:text-zinc-800"
+              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 disabled:opacity-50"
+              className={buttonPrimary}
             >
-              {loading ? "Saving..." : "Save"}
+              {loading ? "Saving…" : "Add levy"}
             </button>
           </div>
         </form>
@@ -775,19 +896,20 @@ function RecordPaymentModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
-        <h3 className="mb-1 text-lg font-semibold">Record service charge payment</h3>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/60 backdrop-blur-sm sm:items-center sm:p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="sc-payment-title" className="max-w-md max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-6 dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800">
+        <h2 id="sc-payment-title" className="mb-1 text-lg font-semibold">Record service charge payment</h2>
         <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
           Post this amount against the selected levy for that flat.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium">Levy</label>
+            <label htmlFor="sc-payment-levy" className={fieldLabel}>Levy</label>
             <select
+              id="sc-payment-levy"
               value={obligationId}
               onChange={(e) => handleObligationChange(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               required
             >
               {obligations.map((o) => (
@@ -798,39 +920,42 @@ function RecordPaymentModal({
               ))}
             </select>
             {selected && (
-              <p className="mt-1 text-xs text-zinc-500">
-                {selected.owner_name} · {formatWindow(selected.period_start, selected.period_end)}
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                {selected.owner_name}, {formatWindow(selected.period_start, selected.period_end)}
               </p>
             )}
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Amount (₦)</label>
+            <label htmlFor="sc-payment-amount" className={fieldLabel}>Amount (₦)</label>
             <input
+              id="sc-payment-amount"
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               min="0"
               step="0.01"
               required
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Payment date</label>
+            <label htmlFor="sc-payment-date" className={fieldLabel}>Payment date</label>
             <input
+              id="sc-payment-date"
               type="date"
               value={paymentDate}
               onChange={(e) => setPaymentDate(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               required
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Payment reference</label>
+            <label htmlFor="sc-payment-ref" className={fieldLabel}>Payment reference</label>
             <input
+              id="sc-payment-ref"
               value={paymentRef}
               onChange={(e) => setPaymentRef(e.target.value)}
-              className="w-full rounded border px-3 py-2 dark:bg-zinc-800"
+              className={field}
               placeholder="Bank transfer ref"
             />
           </div>
@@ -838,16 +963,16 @@ function RecordPaymentModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded px-4 py-2 text-zinc-600 hover:text-zinc-800"
+              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 disabled:opacity-50"
+              className={buttonPrimary}
             >
-              {loading ? "Recording..." : "Record"}
+              {loading ? "Recording…" : "Record payment"}
             </button>
           </div>
         </form>

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentResident } from "@/lib/auth";
 import type { ResidentRole } from "@/lib/auth-roles";
 import { ResidentsTable } from "@/components/residents/residents-table";
+import { PageHeader } from "@/components/ui/page-header";
 
 type DirectoryRow = {
   id: string;
@@ -24,10 +25,17 @@ export default async function ResidentsPage() {
 
   if (resident.role !== "chairman") {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-6 dark:border-amber-900 dark:bg-amber-900/20">
-        <p className="text-amber-800 dark:text-amber-200">
-          Only the chairman can manage resident roles.
-        </p>
+      <div>
+        <PageHeader title="Residents" />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 md:p-6 dark:border-amber-400/20 dark:bg-amber-400/10">
+          <h2 className="font-semibold text-amber-950 dark:text-amber-100">
+            Only the chairman can change roles
+          </h2>
+          <p className="mt-1 text-sm text-amber-900 dark:text-amber-200">
+            If someone&apos;s role or WhatsApp number needs updating, ask the chairman to
+            change it from this page.
+          </p>
+        </div>
       </div>
     );
   }
@@ -82,13 +90,14 @@ export default async function ResidentsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-        Residents & Roles
-      </h1>
-      <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
-        Change resident roles and optional WhatsApp numbers. Facility managers
-        use their auth email for request notifications; use the phone column
-        (or unit registry phone) for WhatsApp share links.
+      <PageHeader
+        title="Residents"
+        description="Everyone who can sign in, the role they hold, and the WhatsApp number used when you share links with them."
+      />
+      <p className="-mt-2 mb-5 max-w-[62ch] text-sm text-zinc-600 md:-mt-4 dark:text-zinc-400">
+        Facility managers get request notifications at their sign-in email.
+        WhatsApp share links use the number set here, or the phone on the unit
+        registry.
       </p>
       <ResidentsTable residents={sorted} />
     </div>

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { FacilityView } from "@/components/facility/facility-view";
 import { startOfMonth, subMonths } from "date-fns";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function FacilityPage() {
   const supabase = await createClient();
@@ -30,9 +31,10 @@ export default async function FacilityPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-        Facility Accountability
-      </h1>
+      <PageHeader
+        title="Facility accountability"
+        description="A monthly record of whether each contracted service was actually delivered. Tap a month to log it as done, partial or missed."
+      />
       <FacilityView
         services={services ?? []}
         months={months}

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ServiceChargeView } from "@/components/service-charge/service-charge-view";
 import { getUnitServiceChargeStatus } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
 
 function unitRowFromJoin(
   units:
@@ -119,9 +120,10 @@ export default async function ServiceChargePage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-        Service Charge
-      </h1>
+      <PageHeader
+        title="Service charge"
+        description="Set up each year's levy, see which flats have paid, and record payments as they come in."
+      />
       <ServiceChargeView
         templates={periods ?? []}
         obligationOptions={obligationOptions}

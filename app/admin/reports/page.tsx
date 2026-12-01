@@ -6,6 +6,8 @@ import {
   getUnitServiceChargeStatus,
 } from "@/lib/utils";
 import { startOfMonth, format } from "date-fns";
+import { PageHeader } from "@/components/ui/page-header";
+import { PrintButton } from "@/components/reports/print-button";
 
 export default async function ReportsPage() {
   const supabase = await createClient();
@@ -139,9 +141,11 @@ export default async function ReportsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-        Reports
-      </h1>
+      <PageHeader
+        title="Reports"
+        description="Where the diesel fund, service charge and facility upkeep stand, ready to print for the AGM or download as a spreadsheet."
+        actions={<PrintButton />}
+      />
       <ReportsView
         dieselReport={dieselReport}
         dieselCycles={dieselCycles ?? []}

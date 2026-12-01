@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NoticesView } from "@/components/notices/notices-view";
 import { format } from "date-fns";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function NoticesPage() {
   const supabase = await createClient();
@@ -17,9 +18,10 @@ export default async function NoticesPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-        Notice Board
-      </h1>
+      <PageHeader
+        title="Notice board"
+        description="Post announcements residents see on their home page, and email any notice to every resident when it needs their attention."
+      />
       <NoticesView notices={formattedNotices} />
     </div>
   );
