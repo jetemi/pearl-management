@@ -10,6 +10,13 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage), var(--font-geist-sans);
+
+  /* Sign-in scene */
+  --color-pearl: #f2f5f1;
+  --color-night: #0a3d2f;
+  --color-facade: #0f4f3d;
+  --color-lamp: #f6c35b;
 }
 
 @media (prefers-color-scheme: dark) {
