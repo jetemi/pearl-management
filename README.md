@@ -50,7 +50,7 @@ Edit `.env.local` and add your Supabase URL and anon key.
 
 ### 4. Configure Resend (email)
 
-**Magic link emails (Supabase Auth):**
+**Sign-in code emails (Supabase Auth):**
 
 1. Sign up at [resend.com](https://resend.com) and create an API key
 2. In Supabase → **Authentication** → **SMTP Settings**, enable custom SMTP:
@@ -75,7 +75,15 @@ Add `RESEND_API_KEY=re_xxxx` to `.env.local`. The app uses this for bulk emails 
 - Facility manager **emails** come from every `auth.users` account whose `residents.role` is `facility_manager` (RPC `get_facility_manager_emails()`). Each manager gets their own copy of the notification email.
 - Facility manager **WhatsApp numbers** come from `residents.phone`, or the linked unit’s `units.phone` if the resident phone is empty (RPC `get_facility_manager_phones()`). Set phones under **Admin → Residents** (chairman). Multiple managers get one green button each when numbers differ.
 
-In Supabase → **Authentication** → **URL configuration**, allow redirect URLs that include query strings (e.g. `http://localhost:3000/auth/callback**`) so magic links preserve the `next` parameter.
+Sign-in uses a one-time email code so it works inside the installed PWA (a magic link would open the browser instead). In Supabase → **Authentication** → **Email Templates** → **Magic Link**, include the code in the template, e.g.:
+
+```html
+<h2>Your sign-in code</h2>
+<p>Enter this code in the app: <strong style="font-size:24px;letter-spacing:4px">{{ .Token }}</strong></p>
+<p>Or <a href="{{ .ConfirmationURL }}">click here to sign in</a> on this device.</p>
+```
+
+The link is kept as a fallback for desktop browsers. In Supabase → **Authentication** → **URL configuration**, allow redirect URLs that include query strings (e.g. `http://localhost:3000/auth/callback**`) so magic links preserve the `next` parameter.
 
 ### 5. Install and run
 
@@ -88,7 +96,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### 6. Create first committee member
 
-1. Go to `/login` and sign in with your email (magic link)
+1. Go to `/login` and sign in with your email (one-time code)
 2. You'll be redirected to `/` but may see an error — your user exists in `auth.users` but not in `residents`
 3. In Supabase SQL Editor, run:
 
@@ -123,7 +131,7 @@ If you didn't use Supabase CLI, run the migration SQL in Supabase Dashboard → 
 
 ## Features
 
-- **Auth:** Magic link login (no passwords)
+- **Auth:** Email one-time code login (no passwords)
 - **Admin:** Unit registry (add/edit/deactivate, bulk CSV import, diesel generator on/off per unit), diesel fund (cycles, payments, estate cash pool vs purchases, balance, WhatsApp reminder), service charge, facility tracker, reports, notices, resident requests queue
 - **Resident portal:** View own diesel status and payment history; submit facility requests (email + WhatsApp share to FM)
 - **Phase 3:** WhatsApp message generator, email reminders (new cycle, overdue, notice broadcast), print-friendly reports, mobile-responsive nav
@@ -205,7 +213,7 @@ engine, mock assembler, and blueprint weighting pick up new questions with no ot
 
 ```
 app/
-  login/          → Magic link login
+  login/          → Email code login
   admin/          → Committee dashboard (units, diesel)
   my/             → Resident portal
 components/
